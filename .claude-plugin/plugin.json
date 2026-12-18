@@ -1,7 +1,8 @@
 {
   "name": "shizune",
-  "version": "0.1.0",
+  "version": "0.4.3",
   "description": "Shizune, your assistant for Claude Code. Includes the Idea Board mod: a task list beside the chat, todo: capture from messages, and a session from any task.",
+  "license": "MIT",
   "author": {
     "name": "mfouad"
   },

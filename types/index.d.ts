@@ -6,15 +6,30 @@ export type Item = {
   sentToSession?: boolean
 }
 
-export type StorageMode = 'ideas' | 'todo' | 'local'
+export type Project = {
+  path: string
+  name: string
+  goal: string
+  due: string
+  done: number
+  total: number
+  spentMs: number
+}
 
 declare module 'claude-code' {
   interface PluginState {
     'shizune': {
       items: Shaped<Item[]>
       status: string | null
-      mode: StorageMode
+      projects: Shaped<Project[]>
       tab: 'open' | 'done'
+      goal: string
+      due: string
+      spentMs: number
+      hasRules: boolean
+      track: boolean
+      strict: boolean
+      briefed: string
     }
   }
 }

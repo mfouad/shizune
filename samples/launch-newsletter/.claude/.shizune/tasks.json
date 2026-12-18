@@ -1,0 +1,31 @@
+{
+  "goal": "Send the first issue to 50 readers",
+  "due": "Wed 23 Dec 2026",
+  "spentMs": 5700000,
+  "tasks": [
+    {
+      "id": "launch-newsletter-1",
+      "text": "Pick the name and audience",
+      "isDone": true,
+      "createdAt": 0
+    },
+    {
+      "id": "launch-newsletter-2",
+      "text": "Draft issue one",
+      "isDone": true,
+      "createdAt": 0
+    },
+    {
+      "id": "launch-newsletter-3",
+      "text": "Set up the signup page",
+      "isDone": false,
+      "createdAt": 0
+    },
+    {
+      "id": "launch-newsletter-4",
+      "text": "Send to the first 50 readers",
+      "isDone": false,
+      "createdAt": 0
+    }
+  ]
+}

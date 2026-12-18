@@ -31,12 +31,38 @@ then **Add plugin**.
 Once it is installed, the pane opens when a session starts. If you close it,
 type `/ideas` to open it again.
 
+## Where the project stands
+
+The **📌 This project** section at the top of the pane shows the goal, a progress
+bar, the time Claude has spent on turns in this project folder, the due date and
+the next open task. A due date written as `20 Dec 2026` or `2026-12-20` is
+shown relative to today, such as `in 2 days (20 Dec)`. Goal and due date
+come from lines in `TODO.md`, outside the board's block:
+
+```markdown
+Goal: ship the first version
+Due: Friday
+```
+
+### Your own rules
+
+Put standing instructions for Claude in `~/.claude/.shizune/rules.md`. Two
+buttons at the top of the pane control what Claude gets. Both are on by default,
+apply to every project and are saved in `~/.claude/.shizune/config.json`:
+
+| Button | When on |
+| --- | --- |
+| `📋 track` | Claude gets the goal, due date and open tasks (again when they change) and keeps `TODO.md` ticked. Applies to folders with a `TODO.md`, or any folder while your rules are on. |
+| `📏 strict` | Your `rules.md` is added to the system prompt of every request. |
+
+A message that starts or ends with `trivial` asks Claude to skip the rules.
+
 ## Using it
 
 ### The pane
 
 <p align="center">
-  <img src="../images/pane.png" alt="The Ideas pane: an add field, Open and Done tabs, the save dropdown and three tasks" width="400">
+  <img src="../images/pane.png" alt="The Ideas pane: an add field, Open and Done tabs, three tasks" width="400">
 </p>
 
 - **Add a task** in the field at the top and press Enter, or click **add**.
@@ -47,7 +73,7 @@ type `/ideas` to open it again.
 - **▶ Session** puts a request for a new Claude session into your prompt box,
   with the task as its brief. Press Enter to send it. A small orange `▸`
   marks tasks you have started a session for.
-- **✕ Delete** removes a task.
+- **🗑 Delete** removes a task.
 
 ### `todo:` in the chat
 
@@ -68,22 +94,18 @@ capitalisation) is added to the board and taken out of the message:
 send from Remote Control) are read: slash commands and messages from other
 plugins or background tasks are never changed.
 
-### Where the list is saved
+### Where things are saved
 
-<p align="center">
-  <img src="../images/storage.png" alt="The three save options: .claude/ideas.md, TODO.md and Local only" width="100%">
-</p>
+| File | What it holds |
+| --- | --- |
+| `<project>/TODO.md` | The tasks. The board only edits its own marked block and leaves the rest of the file alone. |
+| `<project>/.claude/.shizune/tasks.json` | Shizune's copy of the goal, due date and tasks, plus time spent. Ignore it in git. |
+| `~/.claude/.shizune/config.json` | The `track` and `strict` settings, for every project. |
+| `~/.claude/.shizune/projects.json` | Every unfinished project, listed in the pane under **Other projects to finish**. |
 
-Pick one per project folder from the dropdown at the top right of the pane:
-
-| Option | Where | Good for |
-| --- | --- | --- |
-| `.claude/ideas.md` | In the project folder | Keeping the list with the code. Commit it to share it, or ignore it in git. |
-| `TODO.md` | At the root of the project folder | Using a TODO file you already keep. The board only edits its own marked block and leaves the rest of the file alone. |
-| Local only | On this machine | Lists that should never show up in the repository. |
-
-Switching keeps everything: tasks already in the new place are merged with the
-current list. A copy is always kept locally as a backup.
+A project joins the list when you open a session in a folder with a `TODO.md`,
+and leaves it when every task is ticked. Time is only kept for folders with a
+`TODO.md`.
 
 The file is plain Markdown, so you can edit it by hand:
 
@@ -93,7 +115,7 @@ The file is plain Markdown, so you can edit it by hand:
 ## Tasks
 
 - [ ] Write the README <!-- ib:{"id":"…","c":…} -->
-  Explain the pane, todo: in chat and the save options
+  Explain the pane and todo: in chat
 - [x] Design the social card <!-- ib:{"id":"…","c":…} -->
 
 <!-- idea-board:end -->
@@ -101,7 +123,7 @@ The file is plain Markdown, so you can edit it by hand:
 
 Keep the two marker comments. The `ib:` comment after each task holds its id;
 a task you add by hand without one is given one. The pane reloads the file
-after each Claude turn, or when you click **⟳**.
+after each Claude turn, or when you click **🔄**.
 
 ## Developing
 
@@ -130,6 +152,6 @@ claude plugin test .
 ## Designs
 
 The images in [`images/`](../images/) are exports of the Shizune design canvas
-(hero, pane, `todo:` in chat, save options), drawn in Claude's palette: Ivory
+(hero, pane, `todo:` in chat), drawn in Claude's palette: Ivory
 `#FAF9F5`, Slate `#141413` and Clay `#D97757`, with a serif headline over a
 sans body.

@@ -1,0 +1,25 @@
+{
+  "goal": "Send one real invoice with it",
+  "due": "Fri 15 Jan 2027",
+  "spentMs": 2400000,
+  "tasks": [
+    {
+      "id": "invoice-tool-1",
+      "text": "Sketch the invoice layout",
+      "isDone": true,
+      "createdAt": 0
+    },
+    {
+      "id": "invoice-tool-2",
+      "text": "Export to PDF",
+      "isDone": false,
+      "createdAt": 0
+    },
+    {
+      "id": "invoice-tool-3",
+      "text": "Invoice one client",
+      "isDone": false,
+      "createdAt": 0
+    }
+  ]
+}
