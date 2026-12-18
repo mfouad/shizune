@@ -1,0 +1,1 @@
+Claude makes starting things very easy. With strict on, Shizune has it ask three questions first: what does done look like, what is the outcome, and by when? <launch link>

@@ -5,7 +5,7 @@ the first comment is posted and the install command works for a stranger.
 
 ## Before you schedule
 
-- [ ] Commit and push 0.6.1. Until then, installing from GitHub gets 0.4.3.
+- [x] Commit and push 0.6.1.
 - [ ] Run the install command below on a clean setup, then open a session in another project.
 - [ ] Decide on the Naruto GIF, name and logo (rights belong to others).
 
@@ -18,8 +18,8 @@ the first comment is posted and the install command works for a stranger.
 | Link | https://github.com/mfouad/shizune |
 | Launch tags (max 3) | Developer Tools, Productivity, Artificial Intelligence |
 | Pricing | Free |
-| Logo | `launch/logo-240.png` |
-| Gallery | `launch/gallery/`, in number order |
+| Logo | `launch/gallery/logo-240.png` |
+| Gallery | `launch/gallery/1-*` to `4-*`, in number order |
 | Video | Skip. It is optional. |
 | Role | Maker |
 
@@ -68,3 +68,13 @@ Post to share:
 
 [Build your product page](https://help.producthunt.com/en/articles/17834537-4-build-your-product-page) and
 [promotion rules](https://help.producthunt.com/en/articles/17734384-5-how-to-promote-your-launch-and-what-to-avoid).
+
+## Social posts
+
+Each post in `launch/gallery/` is a `social-*.png` (1080x1080) and a `.txt` caption with the same name.
+Do not upload these to the Product Hunt gallery.
+
+1. `social-1-launch`: post on launch day, after the page is live.
+2. `social-2-questions`, `social-3-todo`, `social-4-pile`: one a day after that.
+
+Replace `<launch link>` in each before posting. Redraw with `python3 launch/social.py`.

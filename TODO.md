@@ -31,3 +31,6 @@ Pick up here (about 10 minutes):
 Kit is ready in `launch/product-hunt.md` (images: `python3 launch/build.py`). Not committed.
 Pick up here, in order: 1) commit and push, 2) clean install test, 3) decide on the Naruto assets,
 4) schedule on Product Hunt for Sun 20 Dec, 12:01 am Pacific.
+- 2026-12-18: 0.6.1 and the launch kit pushed (8e8af50). Installing from GitHub into an empty config works (cloned over SSH).
+  Next: open a session in another project and check the pane and `strict`, then schedule the launch.
+- 2026-12-18: four social posts drafted in `launch/gallery/` (`social-*`); mockups now show `todo: next big idea`. Not committed.

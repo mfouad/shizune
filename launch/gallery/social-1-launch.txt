@@ -1,0 +1,1 @@
+I built Shizune, a free Claude Code plugin that helps you finish what you started. It's on Product Hunt today. Tell me where it falls short: <launch link>

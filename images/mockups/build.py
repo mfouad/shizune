@@ -50,7 +50,7 @@ hr{border:0;border-top:1px solid #4a4843;margin:8px 0}
 The signup page is still open and the first issue is due Wed 23 Dec. Shall we finish that first?</div>
 <div>&gt; todo: referral program after issue one</div>
 <div class="dim">⎿ Added "referral program after issue one" to your idea board.</div>
-<div style="margin-top:auto"><div class="box">&gt; <span class="dim">▌</span></div></div>
+<div style="margin-top:auto"><div class="box">&gt; todo: next big idea▌</div></div>
 </div><div class="side">{pane('<hr>')}</div></div></div>""")
 
 desktop = BASE % ("""
@@ -60,6 +60,7 @@ desktop = BASE % ("""
 .nav div{padding:6px 10px;border-radius:8px}.nav .on{background:#e8e5da}
 .chat{flex:1;padding:22px 24px;display:flex;flex-direction:column;gap:16px}
 .me{align-self:flex-end;background:#F0EEE6;border-radius:14px;padding:9px 14px;max-width:85%}
+.cursor{display:inline-block;width:1.5px;height:1.1em;margin-left:1px;vertical-align:text-bottom;background:#141413}
 .compose{margin-top:auto;border:1px solid #d9d5c9;border-radius:14px;padding:14px 16px}
 .side{width:440px;border-left:1px solid #e4e1d8;padding:14px 18px;font-size:13px}
 .input{border:1px solid #d9d5c9;border-radius:8px;padding:5px 10px;margin:4px 0 10px;opacity:.6}
@@ -71,7 +72,7 @@ hr{border:0;border-top:1px solid #e4e1d8;margin:10px 0}
 <div>Before I add it, three questions:<br><br>1. What does done look like?<br>2. What is the intended outcome?<br>3. By when?<br><br>The signup page is still open and the first issue is due Wed 23 Dec. Shall we finish that first?</div>
 <div class="me">Yes, the signup page first.</div>
 <div>Good. It is the next task in the pane. 👉</div>
-<div class="compose dim">Reply to Claude…</div>
+<div class="compose">todo: next big idea<span class="cursor"></span></div>
 </div><div class="side"><div class="b" style="margin-bottom:8px">Shizune</div>{pane('<hr>')}</div></div></div>""")
 
 (HERE / 'terminal.html').write_text(terminal)

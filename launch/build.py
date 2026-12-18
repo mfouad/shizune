@@ -26,7 +26,7 @@ PAGES = {
     'gallery/4-terminal': (slide('In your terminal too',
                                  'Goal, due date, tasks and time beside the chat.',
                                  'screenshot-terminal.png', 'width:1050px'), 1270, 760),
-    'logo-240': ('<!doctype html><body style="margin:0"><img style="display:block;width:240px;height:240px" '
+    'gallery/logo-240': ('<!doctype html><body style="margin:0"><img style="display:block;width:240px;height:240px" '
                  f'src="{(HERE.parent / "assets/shizune-logo.svg").as_uri()}">', 240, 240),
 }
 
