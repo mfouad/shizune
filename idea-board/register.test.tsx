@@ -6,6 +6,10 @@ const LIST = '/home/me/.claude/.shizune/projects.json'
 
 const CONFIG = '/home/me/.claude/.shizune/config.json'
 
+const file = (extra: object, ...texts: string[]) =>
+  JSON.stringify({ ...extra, tasks: texts.map((text, n) => ({ id: `t${n}`, text, isDone: false })) })
+const saved = (files: Map<string, string>) => JSON.parse(files.get(TASKS)!)
+
 const PANE = {
   plugin: 'shizune',
   component: 'Pane',
@@ -55,31 +59,27 @@ test('add a task, tick it done, and find it in the Done tab', async ($, on) => {
   await ui.unmount()
 })
 
-test('TODO.md keeps its own text; the board reads back what it wrote', async ($, on) => {
-  const files = new Map([['/proj/TODO.md', '# My todo\n\n- buy milk\n']])
+test('tasks are kept in tasks.json; a hand edit shows after a reload', async ($, on) => {
+  const files = new Map<string, string>()
   engine(on, files)
-
   await $.session.start({ cwd: '/proj', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-
   await ui.input({ key: 'new', text: 'Try SQLite\nfor offline mode' })
 
-  const todo = files.get('/proj/TODO.md') ?? ''
-  expect(todo.startsWith('# My todo\n\n- buy milk')).toBe(true)
-  expect(todo).toContain('## Tasks')
-  expect(todo).toContain('- [ ] Try SQLite <!-- ib:')
-  expect(todo).toContain('  for offline mode')
+  expect(saved(files).tasks[0].text).toBe('Try SQLite\nfor offline mode')
+  expect(files.has('/proj/TODO.md')).toBe(false)
 
-  // A hand edit (ticking the box) shows in the pane after a reload.
-  files.set('/proj/TODO.md', todo.replace('- [ ] Try SQLite', '- [x] Try SQLite'))
+  files.set(TASKS, file({ goal: 'Ship', note: 'mine' }, 'Added by hand'))
   await ui.press({ key: 'reload' })
-  expect(await ui.find({ type: 'Text', text: /Try SQLite/ })).toBeUndefined()
-  await ui.press({ key: 'tab-done' })
-  expect(await ui.find({ type: 'Text', text: /Try SQLite/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Added by hand/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /🎯 Ship/ })).toBeDefined()
+  // Keys Shizune does not know are kept.
+  await ui.input({ key: 'new', text: 'Another' })
+  expect(saved(files).note).toBe('mine')
   await ui.unmount()
 })
 
-test('tasks.json and projects.json follow TODO.md', async ($, on) => {
+test('projects.json follows tasks.json', async ($, on) => {
   const other = { path: '/other', name: 'other', goal: 'Sell it', due: 'Fri', done: 1, total: 3, spentMs: 0 }
   const files = new Map([[LIST, JSON.stringify({ projects: [other] })]])
   engine(on, files)
@@ -89,7 +89,6 @@ test('tasks.json and projects.json follow TODO.md', async ($, on) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /other · ✅ 1\/3/ })).toBeDefined()
   await ui.input({ key: 'new', text: 'Ship v1' })
-  expect(JSON.parse(files.get(TASKS)!).tasks[0].text).toBe('Ship v1')
   expect(JSON.parse(files.get(LIST)!).projects.map((p: { name: string }) => p.name)).toEqual(['other', 'proj'])
 
   const done = (await ui.findAll({ type: 'Button' })).find(b => b.key?.startsWith('done-'))
@@ -99,7 +98,7 @@ test('tasks.json and projects.json follow TODO.md', async ($, on) => {
 })
 
 test('a broken projects.json is left as it is', async ($, on) => {
-  const files = new Map([[LIST, '{ broken'], ['/proj/TODO.md', '# TODO\n']])
+  const files = new Map([[LIST, '{ broken'], [TASKS, file({}, 'One')]])
   engine(on, files)
   await $.session.start({ cwd: '/proj', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
@@ -146,18 +145,19 @@ test('▶ puts a session request in the prompt box instead of sending it', async
 })
 
 
-test('an older block with a Notes section loads every item as a task', async ($, on) => {
-  const files = new Map([
-    [
-      '/proj/TODO.md',
-      '# TODO\n\n<!-- idea-board:start -->\n\n## Tasks\n\n- [ ] Old task\n\n## Notes\n\n- [ ] Old note\n\n<!-- idea-board:end -->\n',
-    ],
-  ])
+test('a broken tasks.json is left as it is and the message goes through', async ($, on) => {
+  const files = new Map([[TASKS, '{ broken']])
   engine(on, files)
+  on('ui.toast', () => ({ value: undefined }))
+  let reached = ''
+  on('prompt.submit', (_, e) => {
+    reached = e.text
+    return { text: e.text }
+  })
   await $.session.start({ cwd: '/proj', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Old note/ })).toBeDefined()
-  await ui.unmount()
+  await $.prompt.submit({ text: 'todo: keep me', origin: { kind: 'composer' }, wait: false })
+  expect(reached).toBe('todo: keep me')
+  expect(files.get(TASKS)).toBe('{ broken')
 })
 
 test('a message that is only todo lines becomes tasks and is stopped', async ($, on) => {
@@ -217,7 +217,8 @@ const RULES = '/home/me/.claude/.shizune/rules.md'
 
 test('the pane shows goal, due, progress and time spent', async ($, on) => {
   const files = new Map([
-    ['/proj/TODO.md', '# TODO\n\nGoal: Ship one view\nDue: Sun 20 Dec\n'],
+    [TASKS, file({ goal: 'Ship one view', due: 'Sun 20 Dec' })],
+    [CONFIG, '{"strict":true}'],
     [RULES, 'Grill me first.'],
   ])
   let now = 1000
@@ -243,7 +244,7 @@ test('the pane shows goal, due, progress and time spent', async ($, on) => {
 })
 
 test('rules join the system prompt; status is sent once; trivial skips', async ($, on) => {
-  engine(on, new Map([[RULES, 'Grill me first.']]))
+  engine(on, new Map([[CONFIG, '{"strict":true}'], [RULES, 'Grill me first.']]))
   on('prompt.compose', () => ({ sections: [] }))
   let context: readonly string[] | undefined
   on('prompt.submit', (_, e) => {
@@ -264,15 +265,26 @@ test('rules join the system prompt; status is sent once; trivial skips', async (
   expect(context?.[0]).toContain('skip the Shizune rules')
 })
 
-test('without a rules file nothing is injected', async ($, on) => {
-  engine(on, new Map())
+test('strict is off until switched on; without rules.md the default rules apply', async ($, on) => {
+  const files = new Map([[RULES, '']])
+  engine(on, files)
   on('prompt.compose', () => ({ sections: [] }))
   await $.session.start({ cwd: '/proj', surface: 'desktop', isInteractive: true })
-  const composed = await $.prompt.compose({ model: 'm', promptModel: 'm', surfaces: ['desktop'], tools: [], outputStyle: null, traits: [] } as never)
-  expect(composed.sections).toHaveLength(0)
+  const composed = async () =>
+    (await $.prompt.compose({ model: 'm', promptModel: 'm', surfaces: ['desktop'], tools: [], outputStyle: null, traits: [] } as never))
+      .sections.map(x => x.text).join('')
+
+  expect(await composed()).toBe('')
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /strict: off/ })).toBeDefined()
+  await ui.press({ key: 'toggle-strict' })
+  expect(await composed()).toContain('what does done look like')
+  expect(await ui.find({ type: 'Text', text: /strict: on \(default rules\)/ })).toBeDefined()
+  expect(JSON.parse(files.get(CONFIG)!)).toEqual({ strict: true })
+  await ui.unmount()
 })
 
-test('a change in the pane keeps a tick made in TODO.md since it was read', async ($, on) => {
+test('a change in the pane keeps a tick made in the file since it was read', async ($, on) => {
   const files = new Map<string, string>()
   engine(on, files)
   await $.session.start({ cwd: '/proj', surface: 'desktop', isInteractive: true })
@@ -280,16 +292,15 @@ test('a change in the pane keeps a tick made in TODO.md since it was read', asyn
   await ui.input({ key: 'new', text: 'First task' })
 
   // Claude ticks it in the file mid-turn; the pane has not reloaded yet.
-  files.set('/proj/TODO.md', files.get('/proj/TODO.md')!.replace('- [ ] First task', '- [x] First task'))
+  files.set(TASKS, files.get(TASKS)!.replace('"isDone": false', '"isDone": true'))
   await ui.input({ key: 'new', text: 'Second task' })
 
-  expect(files.get('/proj/TODO.md')).toContain('- [x] First task')
-  expect(files.get('/proj/TODO.md')).toContain('- [ ] Second task')
+  expect(saved(files).tasks.map((t: { isDone: boolean }) => t.isDone)).toEqual([false, true])
   await ui.unmount()
 })
 
 test('track and strict are saved for every project and change what Claude gets', async ($, on) => {
-  const files = new Map([[RULES, 'Grill me first.'], ['/proj/TODO.md', '# TODO\n\nGoal: Ship\n']])
+  const files = new Map([[CONFIG, '{"strict":true}'], [RULES, 'Grill me first.'], [TASKS, file({ goal: 'Ship' })]])
   engine(on, files)
   on('prompt.compose', () => ({ sections: [] }))
   let context: readonly string[] | undefined
@@ -305,7 +316,7 @@ test('track and strict are saved for every project and change what Claude gets',
 
   await ui.press({ key: 'toggle-strict' })
   expect(await composed()).not.toContain('Grill me first.')
-  expect(await composed()).toContain('TODO.md')
+  expect(await composed()).toContain('tasks.json')
   expect(JSON.parse(files.get(CONFIG)!)).toEqual({ strict: false })
 
   await ui.press({ key: 'toggle-track' })
@@ -316,6 +327,7 @@ test('track and strict are saved for every project and change what Claude gets',
   // A change made by another session holds here too.
   files.set(CONFIG, JSON.stringify({ track: true, strict: true }))
   expect(await composed()).toContain('Grill me first.')
+  expect(await composed()).not.toContain('what does done look like')
 
   // A broken file is reported and left as it is.
   files.set(CONFIG, '{ broken')
@@ -341,4 +353,34 @@ test('due dates are shown relative to today', async ($, on) => {
     expect(await ui.find({ type: 'Text', text })).toBeDefined()
   }
   await ui.unmount()
+})
+
+test('projects: off hides the other projects and keeps the list', async ($, on) => {
+  const other = { path: '/other', name: 'other', goal: '', due: '', done: 0, total: 1, spentMs: 0 }
+  const files = new Map([[LIST, JSON.stringify({ projects: [other] })]])
+  engine(on, files)
+  await $.session.start({ cwd: '/proj', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /Other projects/ })).toBeDefined()
+  await ui.press({ key: 'toggle-projects' })
+  expect(await ui.find({ type: 'Text', text: /Other projects/ })).toBeUndefined()
+  expect(JSON.parse(files.get(CONFIG)!)).toEqual({ projects: false })
+  expect(files.get(LIST)).toContain('other')
+  await ui.press({ key: 'toggle-projects' })
+  expect(await ui.find({ type: 'Text', text: /Other projects/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('engaged time adds the gaps between activity, each up to 5 minutes', async ($, on) => {
+  const files = new Map([[TASKS, file({ spentMs: 60000 }, 'One')]])
+  let now = 1000
+  on('turn.complete', () => ({ text: '' }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  engine(on, files, () => now)
+  await $.session.start({ cwd: '/proj', surface: 'desktop', isInteractive: true })
+  now += 2 * 60000
+  await $.prompt.submit({ text: 'hello', origin: { kind: 'composer' }, wait: false })
+  now += 40 * 60000
+  await $.turn.complete({ turnId: 't1', text: 'ok', reason: 'answer' } as never)
+  expect(saved(files).spentMs).toBe((1 + 2 + 5) * 60000)
 })

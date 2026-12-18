@@ -1,6 +1,6 @@
 {
   "name": "shizune",
-  "description": "Shizune, your assistant for Claude Code",
+  "description": "Shizune, your accountability partner in Claude Code",
   "owner": {
     "name": "mfouad"
   },
@@ -8,7 +8,7 @@
     {
       "name": "shizune",
       "source": "./",
-      "description": "Shizune, your assistant for Claude Code. Includes the Idea Board mod: a task list beside the chat with todo: capture and a session from any task."
+      "description": "Shizune, your accountability partner in Claude Code. Keeps you focused on your projects and finishing tasks instead of starting new ones: a pane with goal, due date, tasks and time, todo: capture, and your own finishing rules."
     }
   ]
 }

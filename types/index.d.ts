@@ -29,7 +29,9 @@ declare module 'claude-code' {
       hasRules: boolean
       track: boolean
       strict: boolean
+      showProjects: boolean
       briefed: string
+      since: number
     }
   }
 }

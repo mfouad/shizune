@@ -14,8 +14,10 @@ const goal = atom({ plugin: 'shizune', key: 'goal' } as const, '')
 const due = atom({ plugin: 'shizune', key: 'due' } as const, '')
 const spentMs = atom({ plugin: 'shizune', key: 'spentMs' } as const, 0)
 const track = atom({ plugin: 'shizune', key: 'track' } as const, true)
-const strict = atom({ plugin: 'shizune', key: 'strict' } as const, true)
+const strict = atom({ plugin: 'shizune', key: 'strict' } as const, false)
+const showProjects = atom({ plugin: 'shizune', key: 'showProjects' } as const, true)
 const hasRules = atom({ plugin: 'shizune', key: 'hasRules' } as const, false)
+const since = atom({ plugin: 'shizune', key: 'since' } as const, 0)
 const briefed = atom({ plugin: 'shizune', key: 'briefed' } as const, '')
 
 type Saved = { items: Item[] }
@@ -27,22 +29,15 @@ function titleOf(item: Item): string {
 
 // ---- Storage -------------------------------------------------------------
 //
-// <project>/TODO.md                     the tasks; the only place they are edited
-// <project>/.claude/.shizune/tasks.json Shizune's copy, plus time spent
+// <project>/.claude/.shizune/tasks.json goal, due date, tasks and time spent
 // ~/.claude/.shizune/projects.json      every unfinished project
-// ~/.claude/.shizune/config.json        track and strict, for every project
+// ~/.claude/.shizune/config.json        track, strict and projects, for every project
 //
-// In TODO.md the board owns only the block between the two markers, so
-// anything else in the file is left alone.
-
-const START = '<!-- idea-board:start (managed by Shizune; edit freely, keep these markers) -->'
-const END = '<!-- idea-board:end -->'
+// tasks.json is read again before every change, so that an edit made by hand,
+// by Claude or by another session is never written over.
 
 let cwd = '.'
-let lastWritten = ''
-const turnStarts = new Map<string, number>()
 
-const todoPath = () => `${cwd}/TODO.md`
 const tasksPath = () => `${cwd}/.claude/.shizune/tasks.json`
 
 async function shizuneHome($: EngineInterface): Promise<string | null> {
@@ -50,81 +45,15 @@ async function shizuneHome($: EngineInterface): Promise<string | null> {
   return home ? `${home}/.claude/.shizune` : null
 }
 
-type Meta = { id?: string; c?: number; s?: 1 }
-
-function toMarkdown(saved: Saved): string {
-  const out: string[] = [START]
-  out.push('', '## Tasks', '')
-  if (saved.items.length === 0) out.push('_No tasks yet._')
-  for (const i of saved.items) {
-    const [first = '', ...rest] = i.text.split('\n')
-    const meta: Meta = { id: i.id, c: i.createdAt }
-    if (i.sentToSession) meta.s = 1
-    out.push(`- [${i.isDone ? 'x' : ' '}] ${first.trim()} <!-- ib:${JSON.stringify(meta)} -->`)
-    for (const line of rest) if (line.trim()) out.push(`  ${line.trim()}`)
-  }
-  out.push('', END)
-  return out.join('\n')
-}
-
-function fromMarkdown(text: string): Saved | null {
-  const a = text.indexOf(START.slice(0, 22))
-  const b = text.indexOf(END)
-  if (a < 0 || b < a) return null
-  const lines = text.slice(a, b).split('\n')
-  const list: Item[] = []
-  let n = 0
-  for (const line of lines) {
-    const it = line.match(/^[-*] \[( |x|X)\] (.*?)\s*(?:<!-- ib:(\{.*\}) -->)?\s*$/)
-    if (it) {
-      let meta: Meta = {}
-      try {
-        meta = it[3] ? (JSON.parse(it[3]) as Meta) : {}
-      } catch {}
-      n += 1
-      list.push({
-        id: meta.id ?? `md-${n}-${(it[2] ?? '').slice(0, 24)}`,
-        text: (it[2] ?? '').trim(),
-        isDone: it[1] !== ' ',
-        createdAt: meta.c ?? 0,
-        ...(meta.s ? { sentToSession: true } : {}),
-      })
-      continue
-    }
-    const last = list[list.length - 1]
-    if (last && /^\s{2,}\S/.test(line)) last.text += `\n${line.trim()}`
-  }
-  return { items: list }
-}
+type TasksFile = { goal?: string; due?: string; spentMs?: number; tasks?: Partial<Item>[] }
 
 async function readFile($: EngineInterface, path: string): Promise<string | null> {
   if (!(await $.fs.exists(path))) return null
   return String(await $.fs.read(path))
 }
 
-async function save($: EngineInterface) {
-  const path = todoPath()
-  try {
-    const block = toMarkdown({ items: await read($, items) })
-    const old = (await readFile($, path)) ?? ''
-    const a = old.indexOf(START.slice(0, 22))
-    const b = old.indexOf(END)
-    const next =
-      a >= 0 && b > a
-        ? old.slice(0, a) + block + old.slice(b + END.length)
-        : old.trim()
-          ? `${old.replace(/\s*$/, '')}\n\n${block}\n`
-          : `# TODO\n\n${block}\n`
-    lastWritten = next
-    await $.fs.write(path, next)
-  } catch (err) {
-    await update($, status, () => `Could not write ${path}: ${String(err)}`)
-  }
-  await sync($)
-}
-
-// track and strict apply to every project, so they live in one file.
-type Config = { track?: boolean; strict?: boolean }
+// The toolbar's switches apply to every project, so they live in one file.
+type Config = { track?: boolean; strict?: boolean; projects?: boolean }
 
 async function configPath($: EngineInterface): Promise<string | null> {
   const home = await shizuneHome($)
@@ -138,22 +67,25 @@ async function readConfig($: EngineInterface) {
     if (!path) return
     const config = await readJson<Config>($, path, {})
     await update($, track, () => config.track !== false)
-    await update($, strict, () => config.strict !== false)
+    await update($, strict, () => config.strict === true)
+    await update($, showProjects, () => config.projects !== false)
   } catch (err) {
     await update($, status, () => `Could not read config.json: ${String(err)}`)
   }
 }
 
-async function toggle($: EngineInterface, key: 'track' | 'strict') {
+async function toggle($: EngineInterface, key: keyof Config) {
   try {
     const path = await configPath($)
     if (!path) return
     await readConfig($)
     const config = await readJson<Config>($, path, {})
-    const isOn = !(key === 'track' ? await read($, track) : await read($, strict))
+    // strict is off until asked for; the other two are on.
+    const isOn = !(config[key] ?? key !== 'strict')
     await writeJson($, path, { ...config, [key]: isOn })
     if (key === 'track') await update($, track, () => isOn)
-    else await update($, strict, () => isOn)
+    else if (key === 'strict') await update($, strict, () => isOn)
+    else await update($, showProjects, () => isOn)
     // So that the next message gets the status again, if it should.
     await update($, briefed, () => '')
   } catch (err) {
@@ -173,17 +105,48 @@ async function writeJson($: EngineInterface, path: string, value: unknown) {
   if ((await readFile($, path)) !== next) await $.fs.write(path, next)
 }
 
-// Brings tasks.json and projects.json up to date with this project. A folder
-// without a TODO.md is not a project: it is not listed and gets no files. A
-// project with every task ticked leaves the list.
+const readTasks = ($: EngineInterface) => readJson<TasksFile | null>($, tasksPath(), null)
+
+// A task written by hand may carry nothing but its text.
+function tasksOf(file: TasksFile | null): Item[] {
+  return (file?.tasks ?? [])
+    .filter(t => typeof t?.text === 'string' && t.text.trim() !== '')
+    .map((t, n) => ({
+      ...t,
+      id: t.id ?? `task-${n}-${t.text!.slice(0, 24)}`,
+      text: t.text!,
+      isDone: t.isDone === true,
+      createdAt: t.createdAt ?? 0,
+    }))
+}
+
+// Shows what the file holds. A broken file is reported and the pane keeps what
+// it had.
+async function load($: EngineInterface): Promise<boolean> {
+  try {
+    const file = await readTasks($)
+    await update($, items, () => tasksOf(file))
+    await update($, goal, () => String(file?.goal ?? ''))
+    await update($, due, () => String(file?.due ?? ''))
+    if (file) await update($, spentMs, () => Number(file.spentMs) || 0)
+    return file !== null
+  } catch (err) {
+    await update($, status, () => `Could not read ${tasksPath()}: ${String(err)}`)
+    return false
+  }
+}
+
+// Brings the pane and projects.json up to date. A folder without tasks.json is
+// not a project. A project with every task ticked leaves the list.
 async function sync($: EngineInterface) {
   await readConfig($)
+  const isProject = await load($)
   try {
     const home = await shizuneHome($)
-    const listPath = home && `${home}/projects.json`
-    let all = listPath ? (await readJson($, listPath, { projects: [] as Project[] })).projects : []
-    if ((await readFile($, todoPath())) !== null) {
-      await readGoal($)
+    if (!home) return
+    const listPath = `${home}/projects.json`
+    let all = (await readJson($, listPath, { projects: [] as Project[] })).projects
+    if (isProject) {
       const list = await read($, items)
       const mine: Project = {
         path: cwd,
@@ -194,15 +157,12 @@ async function sync($: EngineInterface) {
         total: list.length,
         spentMs: await read($, spentMs),
       }
-      await writeJson($, tasksPath(), { goal: mine.goal, due: mine.due, spentMs: mine.spentMs, tasks: list })
-      if (listPath) {
-        const isFinished = mine.total > 0 && mine.done === mine.total
-        const at = all.findIndex(p => p.path === cwd)
-        const rest = all.filter(p => p.path !== cwd)
-        if (!isFinished) rest.splice(at < 0 ? rest.length : at, 0, mine)
-        all = rest
-        await writeJson($, listPath, { projects: all })
-      }
+      const isFinished = mine.total > 0 && mine.done === mine.total
+      const at = all.findIndex(p => p.path === cwd)
+      const rest = all.filter(p => p.path !== cwd)
+      if (!isFinished) rest.splice(at < 0 ? rest.length : at, 0, mine)
+      all = rest
+      await writeJson($, listPath, { projects: all })
     }
     await update($, projects, () => all.filter(p => p.path !== cwd))
   } catch (err) {
@@ -210,15 +170,41 @@ async function sync($: EngineInterface) {
   }
 }
 
-// Reload TODO.md when it changed outside the pane (by hand, or by Claude).
-// Every change calls this first, so that save() does not write an older copy
-// over those edits.
-async function reloadIfChanged($: EngineInterface) {
+// The one way tasks.json is changed. Returns false, and writes nothing, if the
+// file cannot be read or written.
+async function change($: EngineInterface, fn: (list: Item[]) => Item[]): Promise<boolean> {
   try {
-    const text = await readFile($, todoPath())
-    if (text === null || text === lastWritten) return
-    lastWritten = text
-    await update($, items, () => fromMarkdown(text)?.items ?? [])
+    const file = await readTasks($)
+    await writeJson($, tasksPath(), {
+      ...file,
+      spentMs: file ? Number(file.spentMs) || 0 : await read($, spentMs),
+      tasks: fn(tasksOf(file)),
+    })
+  } catch (err) {
+    await update($, status, () => `Could not save ${tasksPath()}: ${String(err)}`)
+    return false
+  }
+  await sync($)
+  return true
+}
+
+// Engaged time: the gaps between one sign of activity and the next (session
+// start, a message, a finished turn, session end), each counted up to this
+// long, so that time away is left out.
+const IDLE_MS = 5 * 60000
+
+// Adds the time since the last count to the project.
+async function countTime($: EngineInterface) {
+  const now = await $.clock.now()
+  const from = await read($, since)
+  await update($, since, () => now)
+  if (!from) return
+  const spent = Math.min(IDLE_MS, Math.max(0, now - from))
+  try {
+    // Read from the file: another session on this project may have added.
+    const file = await readTasks($)
+    if (file) await writeJson($, tasksPath(), { ...file, spentMs: (Number(file.spentMs) || 0) + spent })
+    else await update($, spentMs, ms => ms + spent)
   } catch {}
 }
 
@@ -242,15 +228,18 @@ async function addTasks($: EngineInterface, texts: string[]) {
       return { id: `${now}-${seq}`, text, isDone: false, createdAt: now }
     })
   if (fresh.length === 0) return 0
-  await reloadIfChanged($)
-  await update($, items, l => [...fresh, ...l])
-  await save($)
-  return fresh.length
+  return (await change($, l => [...fresh, ...l])) ? fresh.length : -1
 }
 
 // ---- Keeper: rules, goal and time ----------------------------------------
 //
 // The rules are the person's own, in a private file outside any repository.
+// Without that file, these short ones apply.
+
+const DEFAULT_RULES = `The person wants to finish what they start. This is about project work, not quick questions or small chores.
+- Before starting a new project or a new task in an existing one, ask: what does done look like, what is the intended outcome, and by when?
+- Point to the open task that is closest to shipping.
+- They can skip this by saying "trivial".`
 
 async function readRules($: EngineInterface): Promise<string> {
   try {
@@ -261,23 +250,15 @@ async function readRules($: EngineInterface): Promise<string> {
   }
 }
 
-const usesRules = async ($: EngineInterface) => (await read($, strict)) && (await readRules($)) !== ''
+const rulesText = async ($: EngineInterface) => (await readRules($)) || DEFAULT_RULES
 
-// Tracking applies to a project (a folder with a TODO.md), or to any folder
+// Tracking applies to a project (a folder with tasks.json), or to any folder
 // while the rules are on, since they ask Claude to start one.
 const isTracking = async ($: EngineInterface, isStrict: boolean) =>
-  (await read($, track)) && (isStrict || (await $.fs.exists(todoPath())))
+  (await read($, track)) && (isStrict || (await $.fs.exists(tasksPath())))
 
-// Tells Claude the file format the pane can read back.
-const FORMAT = `Shizune shows this project in a pane, read from TODO.md in the project folder. Keep "Goal:" and "Due:" lines outside the idea-board markers. Keep the major tasks as "- [ ]" lines inside the block between "<!-- idea-board:start -->" and "<!-- idea-board:end -->", and tick them there; other text inside that block is discarded. Shizune measures time spent, so report its figure rather than estimating.`
-
-async function readGoal($: EngineInterface) {
-  try {
-    const text = (await readFile($, todoPath())) ?? ''
-    await update($, goal, () => text.match(/^Goal:[ \t]*(.+)$/im)?.[1]?.trim() ?? '')
-    await update($, due, () => text.match(/^Due:[ \t]*(.+)$/im)?.[1]?.trim() ?? '')
-  } catch {}
-}
+// Tells Claude the file format the pane reads.
+const FORMAT = `Shizune shows this project in a pane, read from .claude/.shizune/tasks.json in the project folder: {"goal": "...", "due": "20 Dec 2026", "spentMs": 0, "tasks": [{"id": "short-unique-id", "text": "...", "isDone": false}]}. Keep the major tasks there, not in TODO.md: set "isDone" to tick one, keep the JSON valid and leave "spentMs" as it is. Create the file when a project starts. Shizune measures time spent, so report its figure rather than estimating.`
 
 const folderName = () => cwd.split('/').filter(Boolean).pop() ?? cwd
 
@@ -321,11 +302,10 @@ const TRIVIAL = /^\s*trivial\b|\btrivial\s*[.!]?\s*$/i
 // the first message and again when the tasks or goal change.
 async function notesFor($: EngineInterface, text: string): Promise<string[]> {
   await readConfig($)
-  const isStrict = await usesRules($)
+  const isStrict = await read($, strict)
   if (isStrict && TRIVIAL.test(text)) return ['The person said "trivial": skip the Shizune rules for this message.']
   if (!(await isTracking($, isStrict))) return []
-  await reloadIfChanged($)
-  await readGoal($)
+  await load($)
   const list = await read($, items)
   const open = list.filter(i => !i.isDone).map(i => `- ${titleOf(i)}`)
   const state = [
@@ -344,18 +324,12 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     cwd = await $.session.cwd()
-    lastWritten = ''
     await update($, items, () => [])
+    await update($, spentMs, () => 0)
+    const openedAt = await $.clock.now()
+    await update($, since, () => openedAt)
     const rules = await readRules($)
     await update($, hasRules, () => rules !== '')
-    try {
-      const kept = await readJson($, tasksPath(), { spentMs: 0 })
-      await update($, spentMs, () => Number(kept.spentMs) || 0)
-    } catch (err) {
-      await update($, status, () => `Could not read ${tasksPath()}: ${String(err)}`)
-    }
-    await reloadIfChanged($)
-    await readGoal($)
     await sync($)
 
     await $.command.register({
@@ -372,6 +346,7 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     const typed = e.origin?.kind === 'composer' || e.origin?.kind === 'bridge'
     if (!typed || e.command || e.isMeta) return next(e)
+    await countTime($)
 
     const send = async (text: string) => {
       const notes = await notesFor($, text)
@@ -383,6 +358,11 @@ export const register: Register = on => {
     if (todos.length === 0) return send(e.text)
 
     const added = await addTasks($, todos)
+    // Nothing is taken out of the message unless the tasks were saved.
+    if (added < 0) {
+      $.ui.toast('Shizune could not save the task; the message was sent as typed.')
+      return send(e.text)
+    }
     const rest = lines.filter(l => !TODO_LINE.test(l)).join('\n').trim()
     const what = added === 1 ? `"${todos.find(t => t !== '')}"` : `${added} tasks`
 
@@ -398,8 +378,8 @@ export const register: Register = on => {
     const rules = await readRules($)
     await update($, hasRules, () => rules !== '')
     await readConfig($)
-    const isStrict = rules !== '' && (await read($, strict))
-    const parts = [...(isStrict ? [rules] : []), ...((await isTracking($, isStrict)) ? [FORMAT] : [])]
+    const isStrict = await read($, strict)
+    const parts = [...(isStrict ? [await rulesText($)] : []), ...((await isTracking($, isStrict)) ? [FORMAT] : [])]
     if (parts.length === 0) return result
     return {
       ...result,
@@ -409,30 +389,15 @@ export const register: Register = on => {
 
   // After /clear the next message gets the project status again.
   on('session.end', async ($, e, next) => {
+    await countTime($)
+    await sync($)
     await update($, briefed, () => '')
     return next(e)
   })
 
-  // Time is what Claude spends on turns of the main conversation.
-  on('turn.start', async ($, e, next) => {
-    if (!e.agentId) turnStarts.set(e.turnId, await $.clock.now())
-    return next(e)
-  })
-
+  // Saved as it goes, since a session that is closed abruptly never ends.
   on('turn.complete', async ($, e, next) => {
-    const started = turnStarts.get(e.turnId)
-    if (started !== undefined) {
-      turnStarts.delete(e.turnId)
-      // Read from the file: another session on this project may have added.
-      let before = await read($, spentMs)
-      try {
-        before = Number((await readJson($, tasksPath(), { spentMs: before })).spentMs) || 0
-      } catch {}
-      const total = before + Math.max(0, (await $.clock.now()) - started)
-      await update($, spentMs, () => total)
-    }
-    await reloadIfChanged($)
-    await readGoal($)
+    if (!e.agentId) await countTime($)
     await sync($)
     return next(e)
   })
@@ -455,6 +420,7 @@ export const register: Register = on => {
     const hasFile = await read($, hasRules)
     const isTrack = await read($, track)
     const isStrict = await read($, strict)
+    const isProjects = await read($, showProjects)
 
     const setStatus = (text: string | null) => update($, status, () => text)
 
@@ -462,17 +428,9 @@ export const register: Register = on => {
       await addTasks($, [stripTodo(value)])
     }
 
-    const patch = async (id: string, fn: (i: Item) => Item) => {
-      await reloadIfChanged($)
-      await update($, items, l => l.map(i => (i.id === id ? fn(i) : i)))
-      await save($)
-    }
+    const patch = (id: string, fn: (i: Item) => Item) => change($, l => l.map(i => (i.id === id ? fn(i) : i)))
 
-    const remove = async (id: string) => {
-      await reloadIfChanged($)
-      await update($, items, l => l.filter(i => i.id !== id))
-      await save($)
-    }
+    const remove = (id: string) => change($, l => l.filter(i => i.id !== id))
 
     // Puts the request in the prompt box; the person sends it with Enter, so
     // the session is started on their own words.
@@ -495,7 +453,7 @@ export const register: Register = on => {
     const open = list.filter(i => !i.isDone)
     const done = list.filter(i => i.isDone)
     const shown = tabNow === 'open' ? open : done
-    // Next is the first open task as TODO.md lists them.
+    // Next is the first open task in the file.
     const next = open[0]
 
     const row = (item: Item) => {
@@ -550,22 +508,28 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" gap={hasHover ? 'sm' : 0}>
+        {/* Toolbar */}
+        <Box key="toolbar" justifyContent="space-between" gap={2}>
+          <Box gap={2} flexWrap="wrap">
+            <Button key="toggle-track" plain onPress={() => toggle($, 'track')}>
+              <Text dimColor={!isTrack} size="footnote">{`📋 track: ${isTrack ? 'on' : 'off'}`}</Text>
+            </Button>
+            <Button key="toggle-strict" plain onPress={() => toggle($, 'strict')}>
+              <Text dimColor={!isStrict} size="footnote">
+                {`📏 strict: ${isStrict ? (hasFile ? 'on' : 'on (default rules)') : 'off'}`}
+              </Text>
+            </Button>
+            <Button key="toggle-projects" plain onPress={() => toggle($, 'projects')}>
+              <Text dimColor={!isProjects} size="footnote">{`📂 projects: ${isProjects ? 'on' : 'off'}`}</Text>
+            </Button>
+          </Box>
+          <Button key="reload" plain label="🔄" onPress={() => sync($)} />
+        </Box>
+
         {/* Where the project stands */}
         <Box key="current" flexDirection="column">
-          <Box justifyContent="space-between" gap={2}>
-            <Text bold>{`📌 This project: ${folderName()}`}</Text>
-            <Box gap={2}>
-              <Button key="toggle-track" plain onPress={() => toggle($, 'track')}>
-                <Text dimColor size="footnote">{`📋 track: ${isTrack ? 'on' : 'off'}`}</Text>
-              </Button>
-              <Button key="toggle-strict" plain onPress={() => toggle($, 'strict')}>
-                <Text dimColor size="footnote">
-                  {`📏 strict: ${isStrict ? (hasFile ? 'on' : 'on (no rules.md)') : 'off'}`}
-                </Text>
-              </Button>
-            </Box>
-          </Box>
-          <Text>{`🎯 ${goalText || 'No goal yet: add a Goal: line to TODO.md'}`}</Text>
+          <Text bold>{`📌 This project: ${folderName()}`}</Text>
+          <Text>{`🎯 ${goalText || 'No goal yet: ask Claude to set one'}`}</Text>
           <Text>{`📊 ${bar(done.length, list.length)}  ${done.length}/${list.length} done`}</Text>
           <Text dimColor size="footnote">
             {`⏱ ${duration(spent)} spent${dueText ? `   📅 due ${relativeDue(dueText, now)}` : ''}`}
@@ -588,13 +552,10 @@ export const register: Register = on => {
           </Box>
         </Box>
 
-        {/* Tabs on the left, reload on the right */}
-        <Box justifyContent="space-between" alignItems="center">
-          <Box gap={2}>
-            {tabButton('open', '📝 Open', open.length)}
-            {tabButton('done', '✅ Done', done.length)}
-          </Box>
-          <Button key="reload" plain label="🔄" onPress={async () => { await reloadIfChanged($); await sync($) }} />
+        {/* Tabs */}
+        <Box gap={2}>
+          {tabButton('open', '📝 Open', open.length)}
+          {tabButton('done', '✅ Done', done.length)}
         </Box>
 
         {statusText && (
@@ -616,11 +577,7 @@ export const register: Register = on => {
             <Button
               key="clear-done"
               plain
-              onPress={async () => {
-                await reloadIfChanged($)
-                await update($, items, l => l.filter(i => !i.isDone))
-                await save($)
-              }}
+              onPress={() => change($, l => l.filter(i => !i.isDone))}
             >
               <Text dimColor size="footnote">
                 Clear done
@@ -629,7 +586,7 @@ export const register: Register = on => {
           )}
         </Box>
 
-        {others.length > 0 && (
+        {isProjects && others.length > 0 && (
           <Box flexDirection="column" marginTop={1}>
             <Text bold>📂 Other projects to finish</Text>
             {others.map(p => (

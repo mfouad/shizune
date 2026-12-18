@@ -19,15 +19,15 @@ body{width:1200px;height:700px;overflow:hidden;font:14px/1.55 system-ui,sans-ser
 def pane(rule):
     task = lambda t: f'<div class="task">○ {t}<div class="dim">▶ Session &nbsp; 🗑 Delete</div></div>'
     return f"""
-<div class="row"><span class="b">📌 This project: launch-newsletter</span></div>
-<div class="row dim" style="justify-content:flex-end"><span>📋 track: on</span><span>📏 strict: on</span></div>
+<div class="row" style="margin-bottom:8px"><span>📋 track: on &nbsp; 📏 strict: on &nbsp; 📂 projects: on</span><span>🔄</span></div>
+<div class="b">📌 This project: launch-newsletter</div>
 <div>🎯 Send the first issue to 50 readers</div>
 <div>📊 ▰▰▰▱▱▱ &nbsp;2/4 done</div>
 <div class="dim">⏱ 1h 35m spent &nbsp; 📅 due in 5 days (23 Dec)</div>
 <div>👉 Next: Set up the signup page</div>
 {rule}
 <div class="input">Add a task, or type todo: … in the chat</div>
-<div class="row"><span><span class="b">📝 Open</span> <span class="dim">2</span> &nbsp; <span class="dim">✅ Done 2</span></span><span>🔄</span></div>
+<div class="row"><span><span class="b">📝 Open</span> <span class="dim">2</span> &nbsp; <span class="dim">✅ Done 2</span></span></div>
 {task('Set up the signup page')}{task('Send to the first 50 readers')}
 <div class="b" style="margin-top:16px">📂 Other projects to finish</div>
 <div>portfolio-site · ✅ 1/3</div><div class="dim">🎯 Put the portfolio online · 📅 in 13 days (31 Dec) · ⏱ 3h 10m</div>

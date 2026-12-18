@@ -1,7 +1,7 @@
 {
   "name": "shizune",
-  "version": "0.4.3",
-  "description": "Shizune, your assistant for Claude Code. Includes the Idea Board mod: a task list beside the chat, todo: capture from messages, and a session from any task.",
+  "version": "0.6.1",
+  "description": "Shizune, your accountability partner in Claude Code. Keeps you focused on your projects and finishing tasks instead of starting new ones: a pane with goal, due date, tasks and time, todo: capture, and your own finishing rules.",
   "license": "MIT",
   "author": {
     "name": "mfouad"

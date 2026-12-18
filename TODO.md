@@ -3,18 +3,7 @@
 Goal: one Shizune view with tasks, time spent and my finishing rules
 Due: Sun 20 Dec 2026
 
-<!-- idea-board:start (managed by Shizune; edit freely, keep these markers) -->
-
-## Tasks
-
-- [x] Design the one view <!-- ib:{"id":"md-1-Design the one view","c":0} -->
-- [x] Build v1 and pass tests <!-- ib:{"id":"md-2-Build v1 and pass tests","c":0} -->
-- [x] Build v2: tasks.json, projects.json and demo samples <!-- ib:{"id":"md-6-Build v2","c":0} -->
-- [x] See it working in a real desktop session <!-- ib:{"id":"md-3-See it working in a real","c":0,"s":1} -->
-- [x] Commit, push and update the installed plugin <!-- ib:{"id":"md-4-Commit, push and update ","c":0} -->
-- [ ] Fresh session in another project to confirm the rules still apply (CLAUDE.md is now CLAUDE.md.bak) <!-- ib:{"id":"md-5-Fresh session in another","c":0} -->
-
-<!-- idea-board:end -->
+Tasks, goal and due date are in `.claude/.shizune/tasks.json`. This file holds notes only.
 
 ## Resume notes - 2026-12-18
 
@@ -32,3 +21,13 @@ Pick up here (about 10 minutes):
 - 2026-12-18: built `track` and `strict` toggles (0.4.0, 15 tests pass), global in `~/.claude/.shizune/config.json` (since 0.4.1). Renamed `~/.claude/CLAUDE.md` to `CLAUDE.md.bak`; rules now come only from `~/.claude/.shizune/rules.md` (undo: `mv ~/.claude/CLAUDE.md.bak ~/.claude/CLAUDE.md`)
 - 2026-12-18: README has terminal and desktop mockups (`python3 images/mockups/build.py`, then headless Chrome at 1200x700 @2x). Replace with real captures after the pane check if they differ.
 - 2026-12-18: added `.claude-plugin/icon.png` from the logo (0.4.2). The directory fixes the listing icon on first submit. Added an MIT `LICENSE` (0.4.3), with relative due dates.
+- 2026-12-18: 0.5.0 adds the toolbar and `projects` switch (17 tests pass), installed but not committed.
+- 2026-12-18: READMEs and plugin descriptions reframed as "accountability partner"; hero, pane and storage images redrawn (`python3 images/mockups/marketing.py`). Not committed, with 0.5.0.
+- 2026-12-18: 0.5.1 adds built-in default rules (used when there is no `rules.md`). Installed, not committed.
+- 2026-12-18: 0.6.0 stores tasks in `tasks.json` only (no `TODO.md`), and `strict` is off by default. Installed, not committed. `~/.claude/.shizune/rules.md` still says to keep a `TODO.md`.
+- 2026-12-18: 0.6.1 counts engaged time (gaps between activity, capped at 5 minutes). Not committed.
+
+## Product Hunt - 2026-12-18
+Kit is ready in `launch/product-hunt.md` (images: `python3 launch/build.py`). Not committed.
+Pick up here, in order: 1) commit and push, 2) clean install test, 3) decide on the Naruto assets,
+4) schedule on Product Hunt for Sun 20 Dec, 12:01 am Pacific.

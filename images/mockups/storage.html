@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{overflow:hidden;background:#FAF9F5;color:#141413;font:14px/1.55 Inter,"Noto Sans",system-ui,sans-serif}
+h1,h2{font-family:"Source Serif 4","Noto Serif",Georgia,serif;font-weight:400;letter-spacing:-.02em;line-height:1.1}
+.card{background:#fff;border:1px solid #e4e1d8;border-radius:16px;box-shadow:0 12px 40px #14141314}
+.head{padding:14px 20px;border-bottom:1px solid #eeece4;font-weight:600}
+.body{padding:14px 20px 18px;font-size:13px}
+.row{display:flex;justify-content:space-between;gap:12px}
+.dim{color:#6b6a65}.b{font-weight:700}
+.input{border:1px solid #d9d5c9;border-radius:8px;padding:6px 10px;margin:10px 0;color:#77756f}
+.task{margin-top:10px}.task div{padding-left:18px;font-size:12px}
+hr{border:0;border-top:1px solid #e4e1d8;margin:10px 0}
+code,.mono{font-family:"JetBrains Mono","DejaVu Sans Mono",monospace}
+</style><style>body{width:1200px;height:630px;padding:70px 80px}
+h2{font-size:48px;margin:10px 0 40px}.cols{display:flex;gap:20px}.c{flex:1;padding:22px;font-size:17px}
+.where{font-size:11.5px;margin:4px 0 12px}p{font-size:15px}
+pre{background:#141413;color:#f0eee6;border-radius:14px;padding:20px 26px;margin-top:28px;font-size:14px;line-height:1.7}</style>
+<div class="dim">Where it lives</div><h2>Your list, in a file you own.</h2><div class="cols"><div class="card c"><div class="mono b">tasks.json</div><div class="dim mono where">.claude/.shizune/ in your project</div><p>The goal, due date, tasks and time spent. Edit it by hand or ask Claude.</p></div><div class="card c"><div class="mono b">projects.json</div><div class="dim mono where">~/.claude/.shizune/</div><p>Every unfinished project, with its progress.</p></div><div class="card c"><div class="mono b">config.json</div><div class="dim mono where">~/.claude/.shizune/</div><p>The track, strict and projects switches.</p></div></div>
+<pre class="mono">{ "goal": "Send the first issue to 50 readers", "due": "23 Dec 2026",
+  "tasks": [
+    { "text": "Draft issue one", "isDone": true },
+    { "text": "Set up the signup page" } ] }</pre>
