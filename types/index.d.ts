@@ -22,7 +22,6 @@ declare module 'claude-code' {
       items: Shaped<Item[]>
       status: string | null
       projects: Shaped<Project[]>
-      tab: 'open' | 'done'
       goal: string
       due: string
       spentMs: number

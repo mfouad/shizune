@@ -30,7 +30,7 @@ the prompt box, then **Plugins**, **Add marketplace** with `mfouad/shizune`,
 then **Add plugin**.
 
 Once it is installed, the pane opens when a session starts. If you close it,
-type `/ideas` to open it again.
+type `/todo` to open it again.
 
 ## The pane at a glance
 
@@ -75,7 +75,7 @@ the list with the code, or add `.claude/.shizune/` to `.gitignore` to keep it
   edits made by hand, by Claude or by another session are kept.
 - A file that is not valid JSON is reported in the pane and never written over.
 - A project joins **Other projects to finish** when you open a session in it,
-  and leaves when every task is done.
+  and leaves when every task is done. The pane shows how many there are and lists the five closest to done, each with a progress bar. A 🏁 marks the closest one.
 - Time is your engaged time with Claude: the gaps between session start, your
   messages, finished turns and session end, each counted up to 5 minutes, so
   time away is left out. It is saved as you go. Two sessions open on one project
@@ -100,11 +100,11 @@ the list with the code, or add `.claude/.shizune/` to `.gitignore` to keep it
   <img src="../images/pane.png" alt="The Shizune pane: toolbar, this project, tasks and other projects" width="400">
 </p>
 
-- **Add a task** in the field at the top and press Enter, or click **add**.
-  The first line is the title, and any further lines are shown as detail
-  under it.
-- **Tick the circle** to mark a task done. **Open** and **Done** switch
-  between the two lists, and **Clear done** removes finished tasks.
+- **Add a task** by typing `todo:` in the chat (see below), or by adding it to
+  `tasks.json`. The first line is the title, and any further lines are shown as
+  detail under it.
+- **Tick the circle** to mark a task done. The pane lists open tasks only; done
+  ones stay in `tasks.json`, and the progress bar counts them.
 - **▶ Session** puts a request for a new Claude session into your prompt box,
   with the task as its brief. Press Enter to send it. A small orange `▸`
   marks tasks you have started a session for.

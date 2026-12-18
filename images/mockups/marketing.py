@@ -27,16 +27,14 @@ def task(title):
 
 PANE = f"""<div class="card"><div class="head">Shizune</div><div class="body">
 <div class="row"><span>📋 track: on &nbsp; 📏 strict: on &nbsp; 📂 projects: on</span><span>🔄</span></div>
-<div class="b" style="margin-top:12px">📌 This project: launch-newsletter</div>
-<div>🎯 Send the first issue to 50 readers</div>
-<div>📊 ▰▰▰▱▱▱ &nbsp;2/4 done</div>
-<div class="dim">⏱ 1h 35m spent &nbsp; 📅 due in 5 days (23 Dec)</div>
-<div>👉 Next: Set up the signup page</div><hr>
-<div class="input">Add a task, or type todo: … in the chat</div>
-<div><span class="b">📝 Open</span> <span class="dim">2 &nbsp; ✅ Done 2</span></div>
+<div class="b" style="font-size:17px;margin-top:12px">📌 This project: launch-newsletter</div>
+<div style="font-size:17px">🎯 Send the first issue to 50 readers</div>
+<div class="b" style="font-size:21px">📊 ▰▰▰▱▱▱ &nbsp;2/4 done</div>
+<div style="font-size:17px">⏱ 1h 35m spent &nbsp; 📅 due in 5 days (23 Dec)</div>
+<div style="font-size:17px">👉 Next: Set up the signup page</div><hr>
 {task('Set up the signup page')}{task('Send to the first 50 readers')}
-<div class="b" style="margin-top:16px">📂 Other projects to finish</div>
-<div>portfolio-site · ✅ 1/3</div><div class="dim">📅 in 13 days (31 Dec) · ⏱ 3h 10m</div>
+<div class="b" style="margin-top:16px">📂 Other projects to finish (1)</div>
+<div>portfolio-site · ▰▰▱▱▱▱ 1/3 🏁</div><div class="dim">📅 in 13 days (31 Dec) · ⏱ 3h 10m</div>
 </div></div>"""
 
 HERO = f"""<style>body{{width:1280px;height:640px;display:flex;align-items:center;padding:0 96px;gap:80px}}

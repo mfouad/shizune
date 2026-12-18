@@ -20,18 +20,16 @@ def pane(rule):
     task = lambda t: f'<div class="task">○ {t}<div class="dim">▶ Session &nbsp; 🗑 Delete</div></div>'
     return f"""
 <div class="row" style="margin-bottom:8px"><span>📋 track: on &nbsp; 📏 strict: on &nbsp; 📂 projects: on</span><span>🔄</span></div>
-<div class="b">📌 This project: launch-newsletter</div>
-<div>🎯 Send the first issue to 50 readers</div>
-<div>📊 ▰▰▰▱▱▱ &nbsp;2/4 done</div>
-<div class="dim">⏱ 1h 35m spent &nbsp; 📅 due in 5 days (23 Dec)</div>
-<div>👉 Next: Set up the signup page</div>
+<div class="b" style="font-size:17px;margin-top:12px">📌 This project: launch-newsletter</div>
+<div style="font-size:17px">🎯 Send the first issue to 50 readers</div>
+<div class="b" style="font-size:21px">📊 ▰▰▰▱▱▱ &nbsp;2/4 done</div>
+<div style="font-size:17px">⏱ 1h 35m spent &nbsp; 📅 due in 5 days (23 Dec)</div>
+<div style="font-size:17px">👉 Next: Set up the signup page</div>
 {rule}
-<div class="input">Add a task, or type todo: … in the chat</div>
-<div class="row"><span><span class="b">📝 Open</span> <span class="dim">2</span> &nbsp; <span class="dim">✅ Done 2</span></span></div>
 {task('Set up the signup page')}{task('Send to the first 50 readers')}
-<div class="b" style="margin-top:16px">📂 Other projects to finish</div>
-<div>portfolio-site · ✅ 1/3</div><div class="dim">🎯 Put the portfolio online · 📅 in 13 days (31 Dec) · ⏱ 3h 10m</div>
-<div>invoice-tool · ✅ 1/3</div><div class="dim">🎯 Send one real invoice with it · 📅 in 28 days (15 Jan) · ⏱ 40m</div>"""
+<div class="b" style="margin-top:16px">📂 Other projects to finish (2)</div>
+<div>portfolio-site · ▰▰▱▱▱▱ 1/3 🏁</div><div class="dim">🎯 Put the portfolio online · 📅 in 13 days (31 Dec) · ⏱ 3h 10m</div>
+<div>invoice-tool · ▰▰▱▱▱▱ 1/3</div><div class="dim">🎯 Send one real invoice with it · 📅 in 28 days (15 Jan) · ⏱ 40m</div>"""
 
 terminal = BASE % ("""
 .win{background:#1c1b19;color:#e8e6df;font:13.5px/1.55 "DejaVu Sans Mono",monospace}

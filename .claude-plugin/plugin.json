@@ -1,6 +1,6 @@
 {
   "name": "shizune",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Shizune, your accountability partner in Claude Code. Keeps you focused on your projects and finishing tasks instead of starting new ones: a pane with goal, due date, tasks and time, todo: capture, and your own finishing rules.",
   "license": "MIT",
   "author": {

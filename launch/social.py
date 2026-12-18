@@ -39,9 +39,9 @@ POSTS = {
         'on your list while you keep going. <launch link>',
     ),
     '4-pile': (
-        '<h1>How many projects<br>are half done?</h1><div class="card">📌 launch-newsletter · ✅ 2/4<br>'
-        '<span class="dim">📅 in 5 days</span><br><br>portfolio-site · ✅ 1/3<br><span class="dim">📅 in 13 days</span>'
-        '<br><br>invoice-tool · ✅ 1/3<br><span class="dim">📅 in 28 days</span></div>',
+        '<h1>How many projects<br>are half done?</h1><div class="card">📌 launch-newsletter · ▰▰▰▱▱▱ 2/4 🏁<br>'
+        '<span class="dim">📅 in 5 days</span><br><br>portfolio-site · ▰▰▱▱▱▱ 1/3<br><span class="dim">📅 in 13 days</span>'
+        '<br><br>invoice-tool · ▰▰▱▱▱▱ 1/3<br><span class="dim">📅 in 28 days</span></div>',
         'Shizune keeps your unfinished projects in view inside Claude Code, with progress and due dates. '
         'How many are on your pile? <launch link>',
     ),

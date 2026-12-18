@@ -34,3 +34,8 @@ Pick up here, in order: 1) commit and push, 2) clean install test, 3) decide on 
 - 2026-12-18: 0.6.1 and the launch kit pushed (8e8af50). Installing from GitHub into an empty config works (cloned over SSH).
   Next: open a session in another project and check the pane and `strict`, then schedule the launch.
 - 2026-12-18: four social posts drafted in `launch/gallery/` (`social-*`); mockups now show `todo: next big idea`. Not committed.
+- 2026-12-18: security review done: no network or shell use; task text sent to Claude is now sanitized and labelled as data (0.6.2, 19 tests pass). Not committed.
+- 2026-12-18: validator warning on `prompt.submit` cleared with the documented `.catch(($, e, next) => next(e))` (a failing hook is skipped and the message goes through as typed). `claude plugin validate .` now passes with no warnings; 19 tests pass. Not committed.
+- 2026-12-18: pane simplified: no add box, no Open/Done tabs (open tasks only; add with todo: in chat); /ideas is now /todo; active project stats use bigger text. 18 tests pass, validate clean. Mockups, gallery, social and video images redrawn. Not committed.
+- 2026-12-18: other projects show a count and only the 5 closest to done (19 tests pass). Stats are not pinned (terminal-only, untested). Images redrawn. Not committed.
+- 2026-12-18: project rows show a bar and x/y, with a 🏁 on the closest to done. 19 tests pass. Images redrawn. Not committed.
